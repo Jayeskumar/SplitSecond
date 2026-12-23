@@ -1,0 +1,9 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Relay regression checks" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="SplitSecond"/>
+    <module name="SplitSecond"/>
+    <option name="PROGRAM_PARAMETERS" value="test"/>
+    <option name="VM_PARAMETERS" value="-ea -Djava.awt.headless=true"/>
+    <method v="2"><option name="Make" enabled="true"/></method>
+  </configuration>
+</component>
