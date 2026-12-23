@@ -1,5 +1,9 @@
 # Split Second
 
+[Watch the demo](https://jayeskumar.github.io/SplitSecond/) · [Download the Java 21 game](https://github.com/Jayeskumar/SplitSecond/raw/refs/heads/main/SplitSecond.jar)
+
+A scripted relay round using the Java game’s drawing and scoring code. Created with Codex.
+
 A local, two-player timing game for a crowded booth. Each round lasts twenty seconds. No account, network, game assets or external libraries are needed.
 
 Use JDK 21. Open this directory as an IntelliJ IDEA project and select JDK 21. Run SplitSecond.main, or compile with `javac -encoding UTF-8 SplitSecond.java` and start with `java SplitSecond`. The packaged desktop build can be launched with `java -jar SplitSecond.jar`.
