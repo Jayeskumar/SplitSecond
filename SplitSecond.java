@@ -13,7 +13,7 @@ import javax.imageio.ImageIO;
  */
 public class SplitSecond extends JPanel {
     static final int W = 1280, H = 720, X = 413, Y = 358, R = 214;
-    static final double TAU = Math.PI * 2, ROUND = 20;
+    static final double TAU = Math.PI * 2, ROUND = 20, HOLD = 1.5;
     static final Color ink = c(0x101628), white = c(0xf4f5ed), muted = c(0xa4b1c8), green = c(0xadfd70), blue = c(0x7bdcff), orange = c(0xff907c);
 
     static Color c(int hex) {
@@ -22,7 +22,8 @@ public class SplitSecond extends JPanel {
 
     int score, streak, best, high, hits, tries, turn;
     boolean relay = false, running = false, finished = false, wide = false;
-    double t = 0, angle = 0, goal = 2, lockout = -1, flash = -1;
+    // hold: seconds the final score stays on screen before any key except Esc is accepted.
+    double t = 0, angle = 0, goal = 2, lockout = -1, flash = -1, hold = 0;
     String message = "";
     long clock;
     final Random random = new Random();
@@ -45,7 +46,7 @@ public class SplitSecond extends JPanel {
     }
 
     void start() {
-        t = angle = 0;
+        t = angle = hold = 0;
         goal = 2;
         score = streak = hits = best = tries = turn = 0;
         lockout = flash = -1;
@@ -55,7 +56,10 @@ public class SplitSecond extends JPanel {
     }
 
     void step(double seconds) {
-        if (!running) return;
+        if (!running) {
+            hold = Math.max(0, hold - Math.max(0, seconds));
+            return;
+        }
         double advance = Math.min(ROUND - t, Math.max(0, seconds));
         angle = (angle + speed() * advance) % TAU;
         t += advance;
@@ -63,15 +67,13 @@ public class SplitSecond extends JPanel {
             running = false;
             finished = true;
             high = Math.max(high, score);
+            hold = HOLD;
         }
     }
 
+    // Hits only. Clicks, F and J never start a round, so a late press keeps the score screen.
     void press(int side) {
-        if (!running) {
-            start();
-            return;
-        }
-        if (t < lockout || (relay && side != turn)) return;
+        if (!running || t < lockout || (relay && side != turn)) return;
         double gap = delta();
         tries++;
         flash = t;
@@ -95,7 +97,7 @@ public class SplitSecond extends JPanel {
 
     void reset() {
         running = finished = false;
-        angle = t = 0;
+        angle = t = hold = 0;
         goal = 2;
         score = streak = best = hits = tries = turn = 0;
         flash = -1;
@@ -106,14 +108,17 @@ public class SplitSecond extends JPanel {
             reset();
             return;
         }
-        if (!running && (key == KeyEvent.VK_M || key == KeyEvent.VK_W)) {
-            if (key == KeyEvent.VK_M) relay = !relay;
-            else wide = !wide;
-            high = 0;
-            reset();
+        if (!running) {
+            if (hold > 0) return;
+            if (key == KeyEvent.VK_M || key == KeyEvent.VK_W) {
+                if (key == KeyEvent.VK_M) relay = !relay;
+                else wide = !wide;
+                high = 0;
+                reset();
+            } else if (key == KeyEvent.VK_SPACE || key == KeyEvent.VK_ENTER) start();
             return;
         }
-        if (key == KeyEvent.VK_SPACE && (!relay || !running)) press(0);
+        if (key == KeyEvent.VK_SPACE && !relay) press(0);
         if (key == KeyEvent.VK_F) press(0);
         if (key == KeyEvent.VK_J) press(1);
     }
@@ -160,7 +165,8 @@ public class SplitSecond extends JPanel {
         label(g, finished ? "FINAL SCORE" : running ? "TIME LEFT" : "READY", X, Y - 73, 18, muted, true);
         label(g, finished ? "" + score : running ? String.format(java.util.Locale.ROOT, "%.1f", ROUND - t) : "20s", X, Y + 15, 73, white, true);
         boolean feedback = t - flash < .43 && !finished;
-        label(g, feedback ? message : finished ? "PLAY AGAIN" : running ? (relay ? (turn == 0 ? "F  /  LEFT" : "J  /  RIGHT") : "SPACE") : "PRESS SPACE", X, Y + 80, 24, feedback && streak == 0 ? orange : active, true);
+        String prompt = feedback ? message : finished ? (hold > 0 ? "ROUND OVER" : "SPACE TO PLAY AGAIN") : running ? (relay ? (turn == 0 ? "F  /  LEFT" : "J  /  RIGHT") : "SPACE") : "PRESS SPACE";
+        label(g, prompt, X, Y + 80, 24, feedback && streak == 0 ? orange : finished && hold > 0 ? muted : active, true);
         g.setColor(c(0x1e2d45));
         g.fillRoundRect(766, 96, 455, 500, 30, 30);
         label(g, "SCORE", 809, 151, 18, muted, false);
@@ -172,14 +178,14 @@ public class SplitSecond extends JPanel {
         g.setColor(c(0x42516c));
         g.fillRect(808, 386, 370, 2);
         label(g, finished ? "ROUND REPORT" : relay ? "PASS THE BEAT" : "CATCH THE ARC", 810, 439, 23, active, false);
-        String[] tips = finished ? new String[]{hits + " hits in " + tries + " attempts", "Longest chain   " + best, "Space to run again"} :
+        String[] tips = finished ? new String[]{hits + " hits in " + tries + " attempts", "Longest chain   " + best, hold > 0 ? "Hands off for a moment" : "Space or Enter to play again"} :
                 new String[]{"Press as the line enters the arc.", relay ? "Alternate F and J after a hit." : "Hit the center for extra points.", "Misses break your chain."};
         for (int i = 0; i < 3; i++) label(g, tips[i], 810, 481 + 34 * i, 19, white, false);
         g.setColor(c(0x364864));
         g.fillRoundRect(48, 640, 1174, 6, 6, 6);
         g.setColor(active);
         g.fillRoundRect(48, 640, (int) (1174 * (1 - t / ROUND)), 6, 6, 6);
-        label(g, running ? (relay ? "F    LEFT PLAYER             J    RIGHT PLAYER" : "SPACE   /   CLICK    HIT") : "SPACE    START           M    SWITCH MODE           W    TARGET WIDTH", 48, 690, 17, muted, false);
+        label(g, running ? (relay ? "F    LEFT PLAYER             J    RIGHT PLAYER" : "SPACE   /   CLICK    HIT") : hold > 0 ? "" : "SPACE    START           M    SWITCH MODE           W    TARGET WIDTH", 48, 690, 17, muted, false);
         label(g, "ESC    RESET", 1090, 690, 17, muted, false);
     }
 
@@ -252,6 +258,39 @@ public class SplitSecond extends JPanel {
         System.out.println("Relay, cooldown, miss, timer, best score, reset, wide mode and wrap passed");
     }
 
+    void verifyBooth() {
+        press(0);
+        control(KeyEvent.VK_F);
+        control(KeyEvent.VK_J);
+        assert !running;
+        control(KeyEvent.VK_ENTER);
+        assert running;
+        angle = goal;
+        press(0);
+        step(ROUND);
+        int last = score;
+        assert finished && !running && hold > 0 && high == last;
+        for (int key : new int[]{KeyEvent.VK_SPACE, KeyEvent.VK_ENTER, KeyEvent.VK_F, KeyEvent.VK_J, KeyEvent.VK_M, KeyEvent.VK_W})
+            control(key);
+        press(0);
+        step(1);
+        control(KeyEvent.VK_SPACE);
+        assert finished && !running && !relay && !wide && score == last;
+        step(.6);
+        press(0);
+        control(KeyEvent.VK_F);
+        control(KeyEvent.VK_J);
+        assert finished && !running;
+        control(KeyEvent.VK_SPACE);
+        assert running && !finished && score == 0 && high == last;
+        step(ROUND);
+        control(KeyEvent.VK_ESCAPE);
+        assert !finished && hold == 0;
+        control(KeyEvent.VK_SPACE);
+        assert running;
+        System.out.println("Score screen hold and Space or Enter start passed");
+    }
+
     void demo() throws IOException {
         random.setSeed(25);
         control(KeyEvent.VK_M);
@@ -259,8 +298,8 @@ public class SplitSecond extends JPanel {
         int last = -50;
         for (int i = 0; i < 27 * 24; i++) {
             if (i == 72) control(KeyEvent.VK_SPACE);
+            step(1. / 24);
             if (running) {
-                step(1. / 24);
                 double aim = hits % 4 == 1 ? -.18 : 0;
                 if (i == 230 || (Math.abs(delta() - aim) < .105 && i - last > 6)) {
                     press(turn);
@@ -277,8 +316,13 @@ public class SplitSecond extends JPanel {
     }
 
     public static void main(String[] args) throws Exception {
-        if (args.length > 0 && args[0].equals("test")) new SplitSecond().verify();
-        else if (args.length > 0 && args[0].equals("demo")) new SplitSecond().demo();
+        if (args.length > 0 && args[0].equals("test")) {
+            boolean checked = false;
+            assert checked = true;
+            if (!checked) throw new IllegalStateException("Run the checks with java -ea so the assertions run.");
+            new SplitSecond().verify();
+            new SplitSecond().verifyBooth();
+        } else if (args.length > 0 && args[0].equals("demo")) new SplitSecond().demo();
         else SwingUtilities.invokeLater(() -> new SplitSecond().open());
     }
 }
