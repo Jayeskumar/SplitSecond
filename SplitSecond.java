@@ -338,9 +338,8 @@ public class SplitSecond extends JPanel {
 
     public static void main(String[] args) throws Exception {
         if (args.length > 0 && args[0].equals("test")) {
-            boolean checked = false;
-            assert checked = true;
-            if (!checked) throw new IllegalStateException("Run the checks with java -ea so the assertions run.");
+            if (!SplitSecond.class.desiredAssertionStatus())
+                throw new IllegalStateException("Run the checks with java -ea so the assertions run.");
             new SplitSecond().verify();
             new SplitSecond().verifyBooth();
         } else if (args.length > 0 && args[0].equals("demo")) new SplitSecond().demo();
