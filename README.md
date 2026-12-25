@@ -14,4 +14,4 @@ Run **Relay regression checks** from the shared IntelliJ run configuration, or `
 
 Codex generated the prototype and tests. IntelliJ IDEA Community Edition's command-line formatter was used on the Java source. Its offline inspection found that the random generator reference could be final, so the reference is now immutable while the replay can still seed it. The game contains no third-party images, characters or music.
 
-![Demonstration of SplitSecond](preview.png)
+![Demonstration of Split Second](preview.png)
