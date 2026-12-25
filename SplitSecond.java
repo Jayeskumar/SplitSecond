@@ -123,7 +123,15 @@ public class SplitSecond extends JPanel {
         if (key == KeyEvent.VK_J) press(1);
     }
 
-    static void label(Graphics2D g, String s, int x, int y, int size, Color color, boolean center) {
+    static String plural(int n, String noun) {
+        return n + " " + noun + (n == 1 ? "" : "s");
+    }
+
+    String report() {
+        return plural(hits, "hit") + " in " + plural(tries, "attempt");
+    }
+
+    static void label(Graphics2D g,String s, int x, int y, int size, Color color, boolean center) {
         g.setColor(color);
         g.setFont(new Font("SansSerif", Font.BOLD, size));
         g.drawString(s, center ? x - g.getFontMetrics().stringWidth(s) / 2 : x, y);
@@ -178,7 +186,7 @@ public class SplitSecond extends JPanel {
         g.setColor(c(0x42516c));
         g.fillRect(808, 386, 370, 2);
         label(g, finished ? "ROUND REPORT" : relay ? "PASS THE BEAT" : "CATCH THE ARC", 810, 439, 23, active, false);
-        String[] tips = finished ? new String[]{hits + " hits in " + tries + " attempts", "Longest chain   " + best, hold > 0 ? "Hands off for a moment" : "Space or Enter to play again"} :
+        String[] tips = finished ? new String[]{report(),"Longest chain   " + best, hold > 0 ? "Hands off for a moment" : "Space or Enter to play again"} :
                 new String[]{"Press as the line enters the arc.", relay ? "Alternate F and J after a hit." : "Hit the center for extra points.", "Misses break your chain."};
         for (int i = 0; i < 3; i++) label(g, tips[i], 810, 481 + 34 * i, 19, white, false);
         g.setColor(c(0x364864));
@@ -267,6 +275,7 @@ public class SplitSecond extends JPanel {
         assert running;
         angle = goal;
         press(0);
+        assert report().equals("1 hit in 1 attempt");
         step(ROUND);
         int last = score;
         assert finished && !running && hold > 0 && high == last;
@@ -287,8 +296,11 @@ public class SplitSecond extends JPanel {
         control(KeyEvent.VK_ESCAPE);
         assert !finished && hold == 0;
         control(KeyEvent.VK_SPACE);
-        assert running;
-        System.out.println("Score screen hold and Space or Enter start passed");
+        assert running && report().equals("0 hits in 0 attempts");
+        hits = 2;
+        tries = 3;
+        assert report().equals("2 hits in 3 attempts");
+        System.out.println("Score screen hold, Space or Enter start and report wording passed");
     }
 
     void demo() throws IOException {
