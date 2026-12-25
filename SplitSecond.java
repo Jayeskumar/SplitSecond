@@ -12,7 +12,7 @@ import javax.imageio.ImageIO;
  * A local timing relay. Logic is shared by interactive play and the deterministic replay.
  */
 public class SplitSecond extends JPanel {
-    static final int W = 1280, H = 720, X = 413, Y = 358, R = 214;
+    static final int W = 1280, H = 720, X = 413, Y = 358, R = 214, NO_RUN = -1;
     static final double TAU = Math.PI * 2, ROUND = 20, HOLD = 1.5;
     static final Color ink = c(0x101628), white = c(0xf4f5ed), muted = c(0xa4b1c8), green = c(0xadfd70), blue = c(0x7bdcff), orange = c(0xff907c);
 
@@ -20,7 +20,8 @@ public class SplitSecond extends JPanel {
         return new Color(hex);
     }
 
-    int score, streak, best, high, hits, tries, turn;
+    // high is the session's best final score, or NO_RUN until a round has finished.
+    int score, streak, best, high = NO_RUN, hits, tries, turn;
     boolean relay = false, running = false, finished = false, wide = false;
     // hold: seconds the final score stays on screen before any key except Esc is accepted.
     double t = 0, angle = 0, goal = 2, lockout = -1, flash = -1, hold = 0;
@@ -113,7 +114,7 @@ public class SplitSecond extends JPanel {
             if (key == KeyEvent.VK_M || key == KeyEvent.VK_W) {
                 if (key == KeyEvent.VK_M) relay = !relay;
                 else wide = !wide;
-                high = 0;
+                high = NO_RUN;
                 reset();
             } else if (key == KeyEvent.VK_SPACE || key == KeyEvent.VK_ENTER) start();
             return;
@@ -125,6 +126,10 @@ public class SplitSecond extends JPanel {
 
     static String plural(int n, String noun) {
         return n + " " + noun + (n == 1 ? "" : "s");
+    }
+
+    String bestText() {
+        return high == NO_RUN ? "\u2014" : String.valueOf(high);
     }
 
     String report() {
@@ -182,7 +187,7 @@ public class SplitSecond extends JPanel {
         label(g, "STREAK", 810, 292, 17, muted, false);
         label(g, "BEST RUN", 1010, 292, 17, muted, false);
         label(g, "x" + streak, 810, 351, 47, active, false);
-        label(g, "" + high, 1010, 351, 47, white, false);
+        label(g, bestText(), 1010, 351, 47, high == NO_RUN ? muted : white, false);
         g.setColor(c(0x42516c));
         g.fillRect(808, 386, 370, 2);
         label(g, finished ? "ROUND REPORT" : relay ? "PASS THE BEAT" : "CATCH THE ARC", 810, 439, 23, active, false);
@@ -259,7 +264,7 @@ public class SplitSecond extends JPanel {
         reset();
         assert high == 150 && t == 0;
         control(KeyEvent.VK_W);
-        assert wide && high == 0;
+        assert wide && high == NO_RUN;
         goal = .01;
         angle = TAU - .01;
         assert Math.abs(delta()) < .03;
@@ -267,18 +272,19 @@ public class SplitSecond extends JPanel {
     }
 
     void verifyBooth() {
+        assert bestText().equals("\u2014");
         press(0);
         control(KeyEvent.VK_F);
         control(KeyEvent.VK_J);
         assert !running;
         control(KeyEvent.VK_ENTER);
-        assert running;
+        assert running && bestText().equals("\u2014");
         angle = goal;
         press(0);
         assert report().equals("1 hit in 1 attempt");
         step(ROUND);
         int last = score;
-        assert finished && !running && hold > 0 && high == last;
+        assert finished && !running && hold > 0 && bestText().equals(String.valueOf(last));
         for (int key : new int[]{KeyEvent.VK_SPACE, KeyEvent.VK_ENTER, KeyEvent.VK_F, KeyEvent.VK_J, KeyEvent.VK_M, KeyEvent.VK_W})
             control(key);
         press(0);
@@ -300,7 +306,10 @@ public class SplitSecond extends JPanel {
         hits = 2;
         tries = 3;
         assert report().equals("2 hits in 3 attempts");
-        System.out.println("Score screen hold, Space or Enter start and report wording passed");
+        reset();
+        control(KeyEvent.VK_M);
+        assert relay && bestText().equals("\u2014");
+        System.out.println("Score screen hold, Space or Enter start, report wording and best run dash passed");
     }
 
     void demo() throws IOException {
